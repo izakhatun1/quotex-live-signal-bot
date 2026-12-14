@@ -1,43 +1,363 @@
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quotex Signal Assistant</title>
-<style>
-body{background:#101827;color:white;font-family:Arial;text-align:center;padding:20px}
-.card{background:#1e293b;padding:20px;border-radius:15px;margin-top:20px}
-button{background:#16a34a;color:white;border:0;padding:14px;border-radius:9px;font-size:17px}
-video{width:100%;margin-top:15px}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quotex Signal & Chart Assistant</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    h2 {
+      text-align: center;
+      margin: 8px 0 16px;
+      font-size: 20px;
+      color: #38bdf8;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      color: #e2e8f0;
+    }
+    .hint {
+      font-size: 13px;
+      color: #94a3b8;
+      margin: 0 0 10px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 84px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 14px;
+      resize: vertical;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    button {
+      flex: 1;
+      min-width: 95px;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: #334155;
+    }
+    button.primary { background: #2563eb; }
+    button.success { background: #16a34a; }
+    button.danger  { background: #dc2626; }
+    button:active  { opacity: 0.85; }
+
+    .signal-box {
+      text-align: center;
+      padding: 14px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      margin-top: 8px;
+    }
+    .signal-text {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      margin: 4px 0;
+    }
+    .up   { color: #22c55e; }
+    .down { color: #ef4444; }
+    .wait { color: #eab308; }
+
+    .metrics {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-top: 8px;
+    }
+    .timer-display {
+      font-size: 34px;
+      font-weight: 700;
+      text-align: center;
+      margin: 8px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    video {
+      width: 100%;
+      border-radius: 8px;
+      margin-top: 10px;
+      background: #0f172a;
+      display: none;
+    }
+    .warning {
+      background: #422006;
+      border: 1px solid #a16207;
+      color: #fef08a;
+      font-size: 12.5px;
+      padding: 12px;
+      border-radius: 10px;
+    }
+  </style>
 </head>
 <body>
-<h2>Quotex Live Signal Assistant</h2>
-<div class="card">
-<h3>স্ক্রিন পর্যবেক্ষণ</h3>
-<p id="status">বন্ধ</p>
-<button id="start">স্ক্রিন শেয়ার শুরু</button>
-<video id="preview" autoplay playsinline muted></video>
-</div>
-<div class="card">
-<h3>সিগন্যাল</h3>
-<h2>WAIT</h2>
-<p>এটি এখনো লাইভ চার্ট বিশ্লেষণ করে না।</p>
-</div>
-<script>
-document.getElementById("start").onclick=async()=>{
-try{
-const stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
-document.getElementById("preview").srcObject=stream;
-document.getElementById("status").textContent="স্ক্রিন শেয়ার চালু";
-stream.getVideoTracks()[0].onended=()=>{
-document.getElementById("status").textContent="বন্ধ";
-};
-}catch(e){
-document.getElementById("status").textContent="স্ক্রিন শেয়ার চালু হয়নি";
-}
-};
-</script>
+  <div class="container">
+    <h2>Quotex Signal & Chart Assistant</h2>
+
+    <!-- ১. প্রাইস ইনপুট ও বিশ্লেষণ -->
+    <div class="card">
+      <h3>১. ক্যান্ডেল ক্লোজিং প্রাইস দিন</h3>
+      <p class="hint">চার্ট থেকে বাম থেকে ডানে অন্তত ৫টি (ভালো ফলের জন্য ১০-২০টি) ক্যান্ডেলের Close প্রাইস কমা বা স্পেস দিয়ে লিখুন।</p>
+      <textarea id="priceInput" placeholder="যেমন: 1.07845, 1.07847, 1.07852, 1.07858, 1.07863"></textarea>
+      <div class="btn-row">
+        <button class="primary" onclick="analyzeData()">Analyze</button>
+        <button onclick="loadSample()">Sample Data</button>
+        <button class="danger" onclick="clearData()">Clear</button>
+      </div>
+    </div>
+
+    <!-- ২. সিগন্যাল ফলাফল -->
+    <div class="card">
+      <h3>২. বিশ্লেষণ ও সিগন্যাল</h3>
+      <div class="signal-box">
+        <div id="signalResult" class="signal-text wait">WAIT</div>
+        <div id="signalReason" class="hint">প্রাইস দিয়ে "Analyze" বাটনে চাপুন।</div>
+        <div id="metricsInfo" class="metrics"></div>
+      </div>
+    </div>
+
+    <!-- ৩. ক্যান্ডেল টাইমার -->
+    <div class="card">
+      <h3>৩. পরবর্তী ক্যান্ডেল টাইমার (১ মিনিট)</h3>
+      <p class="hint">চার্টে নতুন ক্যান্ডেল শুরু হওয়ার সাথে সাথে Start চাপুন।</p>
+      <div id="timerDisplay" class="timer-display">01:00</div>
+      <div class="btn-row">
+        <button class="success" onclick="startTimer()">Start</button>
+        <button class="danger" onclick="stopTimer()">Reset / Stop</button>
+      </div>
+    </div>
+
+    <!-- ৪. স্ক্রিন শেয়ার প্রিভিউ (ডেস্কটপ/সাপোর্টেড ব্রাউজার) -->
+    <div class="card">
+      <h3>৪. স্ক্রিন পর্যবেক্ষণ (ঐচ্ছিক)</h3>
+      <p class="hint">স্ট্যাটাস: <strong id="screenStatus">বন্ধ</strong> (অনেক মোবাইল ব্রাউজারে এটি সমর্থিত নয়)</p>
+      <div class="btn-row">
+        <button id="startScreenBtn">স্ক্রিন শেয়ার শুরু</button>
+        <button id="stopScreenBtn" class="danger">বন্ধ করুন</button>
+      </div>
+      <video id="preview" autoplay playsinline muted></video>
+    </div>
+
+    <!-- সতর্কবার্তা -->
+    <div class="warning">
+      <strong>গুরুত্বপূর্ণ সতর্কতা:</strong> এই টুলটি Quotex-এর লাইভ সার্ভারের সাথে সরাসরি যুক্ত নয় এবং কোনো নিশ্চিত ভবিষ্যদ্বাণী দেয় না। EMA ও RSI কেবল গাণিতিক ধারণা দেয়। এটি শুধুমাত্র চার্ট প্যাটার্ন শেখা ও ডেমো অনুশীলনের জন্য ব্যবহার করুন; আসল টাকা ঝুঁকিতে ফেলবেন না।
+    </div>
+  </div>
+
+  <script>
+    // হালকা অ্যালার্ট সাউন্ড তৈরির ফাংশন
+    function playBeep(freq = 600, duration = 0.15) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => {
+          osc.stop();
+          ctx.close();
+        }, duration * 1000);
+      } catch (e) {}
+    }
+
+    // EMA হিসাব করার ফাংশন
+    function calculateEMA(values, period) {
+      const k = 2 / (period + 1);
+      let ema = values[0];
+      for (let i = 1; i < values.length; i++) {
+        ema = values[i] * k + ema * (1 - k);
+      }
+      return ema;
+    }
+
+    // RSI হিসাব করার ফাংশন
+    function calculateRSI(values, period = 14) {
+      const len = Math.min(values.length - 1, period);
+      if (len < 2) return 50;
+      let gains = 0, losses = 0;
+      for (let i = values.length - len; i < values.length; i++) {
+        const diff = values[i] - values[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      if (losses === 0) return 100;
+      const rs = (gains / len) / (losses / len);
+      return 100 - (100 / (1 + rs));
+    }
+
+    // মূল বিশ্লেষণ ফাংশন
+    function analyzeData() {
+      const raw = document.getElementById("priceInput").value;
+      const numbers = raw
+        .split(/[\s,;|]+/)
+        .map(v => parseFloat(v.trim()))
+        .filter(v => !isNaN(v));
+
+      const resultEl = document.getElementById("signalResult");
+      const reasonEl = document.getElementById("signalReason");
+      const metricsEl = document.getElementById("metricsInfo");
+
+      if (numbers.length < 5) {
+        resultEl.textContent = "WAIT";
+        resultEl.className = "signal-text wait";
+        reasonEl.textContent = "কমপক্ষে ৫টি সঠিক প্রাইস সংখ্যা দিন (বর্তমানে আছে " + numbers.length + "টি)।";
+        metricsEl.textContent = "";
+        return;
+      }
+
+      const ema5 = calculateEMA(numbers, 5);
+      const ema10 = calculateEMA(numbers, 10);
+      const rsi = calculateRSI(numbers, 14);
+      const lastPrice = numbers[numbers.length - 1];
+      const prevPrice = numbers[numbers.length - 2];
+
+      let signal = "WAIT";
+      let cssClass = "wait";
+      let reason = "মার্কেট কনসোলিডেশন বা স্পষ্ট ক্রসওভার নেই; অপেক্ষা করুন।";
+
+      if (ema5 > ema10 && lastPrice > prevPrice && rsi >= 52 && rsi <= 72) {
+        signal = "UP (BUY)";
+        cssClass = "up";
+        reason = "EMA 5 উপরে এবং বুলিশ মোমেন্টাম দেখা যাচ্ছে।";
+        playBeep(820, 0.18);
+      } else if (ema5 < ema10 && lastPrice < prevPrice && rsi <= 48 && rsi >= 28) {
+        signal = "DOWN (SELL)";
+        cssClass = "down";
+        reason = "EMA 5 নিচে এবং বিয়ারিশ মোমেন্টাম দেখা যাচ্ছে।";
+        playBeep(440, 0.18);
+      } else if (rsi > 75) {
+        signal = "WAIT (Overbought)";
+        cssClass = "wait";
+        reason = "RSI ৭৫-এর উপরে (অতিরিক্ত কেনা হয়েছে), রিভার্সাল ঝুঁকি আছে।";
+      } else if (rsi < 25) {
+        signal = "WAIT (Oversold)";
+        cssClass = "wait";
+        reason = "RSI ২৫-এর নিচে (অতিরিক্ত বিক্রি হয়েছে), রিভার্সাল ঝুঁকি আছে।";
+      }
+
+      resultEl.textContent = signal;
+      resultEl.className = "signal-text " + cssClass;
+      reasonEl.textContent = reason;
+      metricsEl.textContent = `EMA 5: ${ema5.toFixed(5)} | EMA 10: ${ema10.toFixed(5)} | RSI: ${rsi.toFixed(1)}`;
+    }
+
+    function loadSample() {
+      document.getElementById("priceInput").value =
+        "1.07835, 1.07838, 1.07840, 1.07842, 1.07845, 1.07847, 1.07852, 1.07858, 1.07863";
+      analyzeData();
+    }
+
+    function clearData() {
+      document.getElementById("priceInput").value = "";
+      document.getElementById("signalResult").textContent = "WAIT";
+      document.getElementById("signalResult").className = "signal-text wait";
+      document.getElementById("signalReason").textContent = "ডেটা মুছে ফেলা হয়েছে।";
+      document.getElementById("metricsInfo").textContent = "";
+    }
+
+    // টাইমার লজিক
+    let timerInterval = null;
+    let secondsLeft = 60;
+
+    function updateTimerUI() {
+      const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+      const s = String(secondsLeft % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+    }
+
+    function startTimer() {
+      stopTimer();
+      secondsLeft = 60;
+      updateTimerUI();
+      timerInterval = setInterval(() => {
+        secondsLeft--;
+        updateTimerUI();
+        if (secondsLeft === 5) playBeep(700, 0.1);
+        if (secondsLeft <= 0) {
+          playBeep(900, 0.25);
+          secondsLeft = 60;
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+      secondsLeft = 60;
+      updateTimerUI();
+    }
+
+    // স্ক্রিন শেয়ার লজিক
+    let currentStream = null;
+    const previewEl = document.getElementById("preview");
+    const statusEl = document.getElementById("screenStatus");
+
+    document.getElementById("startScreenBtn").onclick = async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        statusEl.textContent = "এই ব্রাউজারে স্ক্রিন শেয়ার সাপোর্ট করে না";
+        return;
+      }
+      try {
+        currentStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        previewEl.srcObject = currentStream;
+        previewEl.style.display = "block";
+        statusEl.textContent = "চালু আছে";
+
+        currentStream.getVideoTracks()[0].onended = () => {
+          stopScreenShare();
+        };
+      } catch (err) {
+        statusEl.textContent = "বাতিল বা অনুমতি দেওয়া হয়নি";
+      }
+    };
+
+    function stopScreenShare() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+      }
+      previewEl.srcObject = null;
+      previewEl.style.display = "none";
+      statusEl.textContent = "বন্ধ";
+    }
+
+    document.getElementById("stopScreenBtn").onclick = stopScreenShare;
+  </script>
 </body>
 </html>
