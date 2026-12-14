@@ -3,87 +3,74 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quotex Signal & Chart Assistant</title>
+  <title>Smart Signal & Candle Assistant</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 16px;
+      padding: 14px;
       background: #0f172a;
       color: #f8fafc;
       font-family: system-ui, -apple-system, sans-serif;
       line-height: 1.5;
     }
-    .container {
-      max-width: 520px;
-      margin: 0 auto;
+    .container { max-width: 520px; margin: 0 auto; }
+    h2 { text-align: center; margin: 6px 0 14px; font-size: 20px; color: #38bdf8; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
     }
-    h2 {
-      text-align: center;
-      margin: 8px 0 16px;
-      font-size: 20px;
-      color: #38bdf8;
+    .tab-btn {
+      flex: 1;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
     }
+    .tab-btn.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #3b82f6;
+    }
+
     .card {
       background: #1e293b;
       border: 1px solid #334155;
       border-radius: 12px;
-      padding: 16px;
+      padding: 15px;
       margin-bottom: 14px;
     }
-    .card h3 {
-      margin: 0 0 8px;
-      font-size: 16px;
-      color: #e2e8f0;
-    }
-    .hint {
-      font-size: 13px;
-      color: #94a3b8;
-      margin: 0 0 10px;
-    }
-    .row-2 {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-    .field {
-      flex: 1;
-      min-width: 140px;
-    }
-    label {
-      display: block;
-      font-size: 12.5px;
-      color: #cbd5e1;
-      margin-bottom: 4px;
-    }
-    select, input, textarea {
+    .card h3 { margin: 0 0 8px; font-size: 16px; color: #e2e8f0; }
+    .hint { font-size: 13px; color: #94a3b8; margin: 0 0 10px; }
+
+    .row-2 { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .field { flex: 1; min-width: 140px; }
+    label { display: block; font-size: 12.5px; color: #cbd5e1; margin-bottom: 4px; }
+    select, input {
       width: 100%;
       background: #0f172a;
       color: #f8fafc;
       border: 1px solid #475569;
       border-radius: 8px;
-      padding: 9px 10px;
+      padding: 10px;
       font-size: 14px;
     }
-    textarea {
-      min-height: 82px;
-      resize: vertical;
-    }
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
     button {
       flex: 1;
       min-width: 90px;
-      padding: 10px 12px;
+      padding: 11px 12px;
       border: 0;
       border-radius: 8px;
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       color: #fff;
       background: #334155;
@@ -91,116 +78,181 @@
     button.primary { background: #2563eb; }
     button.success { background: #16a34a; }
     button.danger  { background: #dc2626; }
-    button:active  { opacity: 0.85; }
+    button.green-candle { background: #15803d; font-size: 15px; }
+    button.red-candle   { background: #b91c1c; font-size: 15px; }
+    button:active { opacity: 0.85; }
 
-    .badge-info {
-      font-size: 13px;
-      color: #38bdf8;
-      margin-bottom: 6px;
-      font-weight: 600;
+    .candle-strip {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-height: 36px;
+      padding: 8px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      align-items: center;
     }
+    .c-pill {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .c-green { background: #14532d; color: #86efac; border: 1px solid #22c55e; }
+    .c-red   { background: #7f1d1d; color: #fca5a5; border: 1px solid #ef4444; }
+
     .signal-box {
       text-align: center;
-      padding: 14px;
+      padding: 15px;
       border-radius: 10px;
       background: #0f172a;
       border: 1px solid #334155;
-      margin-top: 8px;
+      margin-top: 10px;
     }
-    .signal-text {
-      font-size: 26px;
-      font-weight: 800;
-      margin: 4px 0;
-    }
+    .badge-info { font-size: 13px; color: #38bdf8; font-weight: 600; }
+    .live-price { font-size: 20px; font-weight: 700; margin: 5px 0; color: #f8fafc; }
+    .signal-text { font-size: 26px; font-weight: 800; margin: 5px 0; }
     .up   { color: #22c55e; }
     .down { color: #ef4444; }
     .wait { color: #eab308; }
+    .metrics { font-size: 12.5px; color: #cbd5e1; margin-top: 6px; }
+    .status-bar { font-size: 12px; color: #94a3b8; margin-top: 6px; }
 
-    .metrics {
-      font-size: 13px;
-      color: #cbd5e1;
-      margin-top: 8px;
-    }
     .timer-display {
-      font-size: 34px;
-      font-weight: 700;
+      font-size: 32px;
+      font-weight: 800;
       text-align: center;
-      margin: 8px 0;
+      margin: 6px 0;
       font-variant-numeric: tabular-nums;
-    }
-    video {
-      width: 100%;
-      border-radius: 8px;
-      margin-top: 10px;
-      background: #0f172a;
-      display: none;
+      color: #f8fafc;
     }
     .warning {
       background: #422006;
       border: 1px solid #a16207;
       color: #fef08a;
-      font-size: 12.5px;
-      padding: 12px;
+      font-size: 12px;
+      padding: 11px;
       border-radius: 10px;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <h2>Quotex Signal & Chart Assistant</h2>
+    <h2>Smart Signal & Candle Assistant</h2>
 
-    <!-- ১. পেয়ার, টাইমফ্রেম ও প্রাইস ইনপুট -->
-    <div class="card">
-      <h3>১. পেয়ার ও ক্যান্ডেল প্রাইস দিন</h3>
-      <div class="row-2">
-        <div class="field">
-          <label for="pairSelect">পেয়ার নির্বাচন করুন</label>
-          <select id="pairSelect" onchange="syncPairAndTimer()">
-            <option value="EUR/USD OTC">EUR/USD OTC</option>
-            <option value="GBP/USD OTC">GBP/USD OTC</option>
-            <option value="USD/BDT OTC">USD/BDT OTC</option>
-            <option value="EUR/USD">EUR/USD</option>
-            <option value="CUSTOM">অন্য পেয়ার লিখুন...</option>
-          </select>
+    <!-- মোড বাছাই -->
+    <div class="tabs">
+      <button id="tabTapBtn" class="tab-btn active" onclick="switchMode('tap')">১. সহজ ট্যাপ মোড (API ছাড়া)</button>
+      <button id="tabApiBtn" class="tab-btn" onclick="switchMode('api')">২. অটো লাইভ API (Real)</button>
+    </div>
+
+    <!-- মোড ১: সহজ ক্যান্ডেল ট্যাপ মোড -->
+    <div id="tapSection">
+      <div class="card">
+        <h3>চার্ট দেখে শুধু সবুজ / লাল ট্যাপ করুন</h3>
+        <p class="hint">কোনো সংখ্যা টাইপ করতে হবে না। চার্টের সর্বশেষ ৫ থেকে ৮টি ক্যান্ডেল বাম থেকে ডানে সবুজ (Green) নাকি লাল (Red) তা চাপুন:</p>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="tapPair">পেয়ার নাম (আপনার রেফারেন্সের জন্য)</label>
+            <select id="tapPair" onchange="evaluateTapCandles()">
+              <option value="EUR/USD OTC">EUR/USD OTC</option>
+              <option value="GBP/USD OTC">GBP/USD OTC</option>
+              <option value="USD/BDT OTC">USD/BDT OTC</option>
+              <option value="EUR/USD">EUR/USD</option>
+              <option value="BTC/USD">BTC/USD</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tapTf">টাইমফ্রেম</label>
+            <select id="tapTf" onchange="syncTimerFromSelect()">
+              <option value="60" selected>১ মিনিট (1m)</option>
+              <option value="300">৫ মিনিট (5m)</option>
+            </select>
+          </div>
         </div>
-        <div class="field">
-          <label for="tfSelect">টাইমফ্রেম</label>
-          <select id="tfSelect" onchange="syncPairAndTimer()">
-            <option value="1m" selected>১ মিনিট (1m)</option>
-            <option value="5m">৫ মিনিট (5m)</option>
-          </select>
+
+        <div class="btn-row">
+          <button class="green-candle" onclick="addCandle('G')">+ সবুজ (Green)</button>
+          <button class="red-candle" onclick="addCandle('R')">+ লাল (Red)</button>
         </div>
-      </div>
 
-      <div id="customPairBox" style="display:none; margin-bottom:10px;">
-        <label for="customPairInput">নিজের পেয়ারের নাম লিখুন</label>
-        <input id="customPairInput" type="text" placeholder="যেমন: AUD/CAD OTC" oninput="syncPairAndTimer()">
-      </div>
+        <div style="margin-top:10px;">
+          <label>নির্বাচিত ক্যান্ডেল ক্রম (সর্বশেষ ডানে):</label>
+          <div id="candleList" class="candle-strip">
+            <span class="hint" style="margin:0;">এখনো কোনো ক্যান্ডেল যোগ করা হয়নি</span>
+          </div>
+        </div>
 
-      <p class="hint">চার্ট থেকে বাম থেকে ডানে অন্তত ৫টি ক্যান্ডেলের Close প্রাইস কমা বা স্পেস দিয়ে দিন।</p>
-      <textarea id="priceInput" placeholder="যেমন: 1.07845, 1.07847, 1.07852, 1.07858, 1.07863"></textarea>
-      <div class="btn-row">
-        <button class="primary" onclick="analyzeData()">Analyze</button>
-        <button onclick="loadSample()">Sample Data</button>
-        <button class="danger" onclick="clearData()">Clear</button>
+        <div class="btn-row">
+          <button onclick="undoCandle()">শেষটি কাটুন</button>
+          <button class="danger" onclick="resetCandles()">সব মুছুন</button>
+        </div>
+
+        <div class="signal-box">
+          <div id="tapHeader" class="badge-info">EUR/USD OTC | Quick Tap Analysis</div>
+          <div id="tapSignal" class="signal-text wait">WAIT</div>
+          <div id="tapReason" class="hint">অন্তত ৪টি ক্যান্ডেল ট্যাপ করলে মোমেন্টাম বিশ্লেষণ দেখাবে।</div>
+        </div>
       </div>
     </div>
 
-    <!-- ২. সিগন্যাল ফলাফল -->
-    <div class="card">
-      <h3>২. বিশ্লেষণ ও সিগন্যাল</h3>
-      <div class="signal-box">
-        <div id="activePairLabel" class="badge-info">পেয়ার: EUR/USD OTC | টাইমফ্রেম: 1m</div>
-        <div id="signalResult" class="signal-text wait">WAIT</div>
-        <div id="signalReason" class="hint">প্রাইস দিয়ে "Analyze" বাটনে চাপুন।</div>
-        <div id="metricsInfo" class="metrics"></div>
+    <!-- মোড ২: রিয়েল মার্কেট অটো API মোড -->
+    <div id="apiSection" style="display:none;">
+      <div class="card">
+        <h3>Twelve Data API Key (Real Market)</h3>
+        <p class="hint">ফ্রি API Key দিয়ে Save করলে রিয়েল মার্কেটের প্রাইস অটোমেটিক আপডেট হবে।</p>
+        <input id="apiKeyInput" type="password" placeholder="Twelve Data API Key এখানে পেস্ট করুন">
+        <div class="btn-row">
+          <button class="success" onclick="saveApiKey()">Save Key</button>
+          <button class="danger" onclick="clearApiKey()">Remove Key</button>
+        </div>
+        <div id="keyStatus" class="status-bar"></div>
+      </div>
+
+      <div class="card">
+        <h3>রিয়েল মার্কেট পেয়ার ও টাইমফ্রেম</h3>
+        <div class="row-2">
+          <div class="field">
+            <label for="apiPair">পেয়ার (Real Market)</label>
+            <select id="apiPair" onchange="fetchLiveCandles()">
+              <option value="EUR/USD">EUR/USD (Forex)</option>
+              <option value="GBP/USD">GBP/USD (Forex)</option>
+              <option value="USD/JPY">USD/JPY (Forex)</option>
+              <option value="BTC/USD">BTC/USD (Crypto 24/7)</option>
+              <option value="ETH/USD">ETH/USD (Crypto 24/7)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="apiTf">টাইমফ্রেম</label>
+            <select id="apiTf" onchange="fetchLiveCandles()">
+              <option value="1min" selected>১ মিনিট (1m)</option>
+              <option value="5min">৫ মিনিট (5m)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="primary" onclick="fetchLiveCandles()">এখনই রিফ্রেশ</button>
+          <button id="autoBtn" class="success" onclick="toggleAuto()">Auto Live: ON</button>
+        </div>
+
+        <div class="signal-box">
+          <div id="apiHeader" class="badge-info">EUR/USD | 1min</div>
+          <div id="livePrice" class="live-price">প্রাইস: --</div>
+          <div id="apiSignal" class="signal-text wait">WAIT</div>
+          <div id="apiReason" class="hint">API Key সেভ করলে লাইভ ডেটা আসবে।</div>
+          <div id="apiMetrics" class="metrics"></div>
+          <div id="lastUpdated" class="status-bar"></div>
+        </div>
       </div>
     </div>
 
-    <!-- ৩. ক্যান্ডেল টাইমার -->
+    <!-- ক্যান্ডেল কাউন্টডাউন টাইমার (উভয় মোডের জন্য) -->
     <div class="card">
-      <h3>৩. পরবর্তী ক্যান্ডেল টাইমার</h3>
-      <p id="timerHint" class="hint">বর্তমান টাইমফ্রেম অনুযায়ী (১ মিনিট) কাউন্টডাউন চালু করুন।</p>
+      <h3>ক্যান্ডেল কাউন্টডাউন টাইমার</h3>
+      <p class="hint">ক্যান্ডেল শেষ হওয়ার ৫ সেকেন্ড আগে বিপ অ্যালার্ট দেবে।</p>
       <div id="timerDisplay" class="timer-display">01:00</div>
       <div class="btn-row">
         <button class="success" onclick="startTimer()">Start</button>
@@ -208,65 +260,34 @@
       </div>
     </div>
 
-    <!-- ৪. স্ক্রিন মনিটরিং প্রিভিউ -->
-    <div class="card">
-      <h3>৪. স্ক্রিন পর্যবেক্ষণ (প্রিভিউ)</h3>
-      <p class="hint">স্ট্যাটাস: <strong id="screenStatus">বন্ধ</strong> — এটি শুধু আপনার স্ক্রিনের লাইভ ছবি দেখায়, চার্টের ভেতর থেকে স্বয়ংক্রিয়ভাবে প্রাইস পড়ে না।</p>
-      <div class="btn-row">
-        <button id="startScreenBtn">স্ক্রিন শেয়ার শুরু</button>
-        <button id="stopScreenBtn" class="danger">বন্ধ করুন</button>
-      </div>
-      <video id="preview" autoplay playsinline muted></video>
-    </div>
-
-    <!-- সতর্কবার্তা -->
     <div class="warning">
-      <strong>গুরুত্বপূর্ণ সতর্কতা:</strong> এই টুলটি Quotex-এর লাইভ সার্ভারের সাথে সরাসরি যুক্ত নয় এবং কোনো নিশ্চিত ভবিষ্যদ্বাণী দেয় না। এটি কেবল শেখা ও ডেমো অনুশীলনের জন্য ব্যবহার করুন।
+      <strong>সতর্কতা:</strong> কোনো বট বা ইন্ডিকেটরই পরবর্তী ক্যান্ডেলের ১০০% নিশ্চিত ভবিষ্যদ্বাণী দিতে পারে না। এটি কেবল চার্টের গতি ও অনুশীলনের সহায়ক হিসেবে ব্যবহার করুন।
     </div>
   </div>
 
   <script>
-    function getSelectedPair() {
-      const sel = document.getElementById("pairSelect").value;
-      const customBox = document.getElementById("customPairBox");
-      if (sel === "CUSTOM") {
-        customBox.style.display = "block";
-        const val = document.getElementById("customPairInput").value.trim();
-        return val || "Custom Pair";
+    // ট্যাব পরিবর্তন
+    function switchMode(mode) {
+      const tapSec = document.getElementById("tapSection");
+      const apiSec = document.getElementById("apiSection");
+      const tapBtn = document.getElementById("tabTapBtn");
+      const apiBtn = document.getElementById("tabApiBtn");
+
+      if (mode === "tap") {
+        tapSec.style.display = "block";
+        apiSec.style.display = "none";
+        tapBtn.classList.add("active");
+        apiBtn.classList.remove("active");
       } else {
-        customBox.style.display = "none";
-        return sel;
+        tapSec.style.display = "none";
+        apiSec.style.display = "block";
+        apiBtn.classList.add("active");
+        tapBtn.classList.remove("active");
       }
     }
 
-    function getDurationSeconds() {
-      const tf = document.getElementById("tfSelect").value;
-      return tf === "5m" ? 300 : 60;
-    }
-
-    let timerInterval = null;
-    let secondsLeft = 60;
-
-    function formatTime(sec) {
-      const m = String(Math.floor(sec / 60)).padStart(2, "0");
-      const s = String(sec % 60).padStart(2, "0");
-      return `${m}:${s}`;
-    }
-
-    function syncPairAndTimer() {
-      const pair = getSelectedPair();
-      const tf = document.getElementById("tfSelect").value;
-      document.getElementById("activePairLabel").textContent = `পেয়ার: ${pair} | টাইমফ্রেম: ${tf}`;
-      document.getElementById("timerHint").textContent =
-        tf === "5m" ? "৫ মিনিটের ক্যান্ডেল কাউন্টডাউন শুরু করুন।" : "১ মিনিটের ক্যান্ডেল কাউন্টডাউন শুরু করুন।";
-
-      if (!timerInterval) {
-        secondsLeft = getDurationSeconds();
-        document.getElementById("timerDisplay").textContent = formatTime(secondsLeft);
-      }
-    }
-
-    function playBeep(freq = 600, duration = 0.15) {
+    // শব্দ অ্যালার্ট
+    function playBeep(freq = 650, duration = 0.14) {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const osc = ctx.createOscillator();
@@ -277,11 +298,136 @@
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start();
-        setTimeout(() => {
-          osc.stop();
-          ctx.close();
-        }, duration * 1000);
+        setTimeout(() => { osc.stop(); ctx.close(); }, duration * 1000);
       } catch (e) {}
+    }
+
+    // --- মোড ১: সহজ ক্যান্ডেল ট্যাপ লজিক ---
+    let candles = [];
+
+    function addCandle(type) {
+      if (candles.length >= 10) candles.shift();
+      candles.push(type);
+      renderCandles();
+      evaluateTapCandles();
+    }
+
+    function undoCandle() {
+      candles.pop();
+      renderCandles();
+      evaluateTapCandles();
+    }
+
+    function resetCandles() {
+      candles = [];
+      renderCandles();
+      evaluateTapCandles();
+    }
+
+    function renderCandles() {
+      const box = document.getElementById("candleList");
+      if (candles.length === 0) {
+        box.innerHTML = '<span class="hint" style="margin:0;">এখনো কোনো ক্যান্ডেল যোগ করা হয়নি</span>';
+        return;
+      }
+      box.innerHTML = candles.map((c, idx) =>
+        c === "G"
+          ? `<span class="c-pill c-green">${idx + 1}. সবুজ</span>`
+          : `<span class="c-pill c-red">${idx + 1}. লাল</span>`
+      ).join("");
+    }
+
+    function evaluateTapCandles() {
+      const pair = document.getElementById("tapPair").value;
+      document.getElementById("tapHeader").textContent = `${pair} | Quick Tap Analysis`;
+
+      const sigEl = document.getElementById("tapSignal");
+      const reasonEl = document.getElementById("tapReason");
+
+      if (candles.length < 4) {
+        sigEl.textContent = "WAIT";
+        sigEl.className = "signal-text wait";
+        reasonEl.textContent = "অন্তত ৪টি ক্যান্ডেল ট্যাপ করলে মোমেন্টাম বিশ্লেষণ দেখাবে।";
+        return;
+      }
+
+      const recent = candles.slice(-5);
+      const greens = recent.filter(c => c === "G").length;
+      const reds = recent.filter(c => c === "R").length;
+      const last3 = candles.slice(-3).join("");
+
+      if (last3 === "GGG" && greens >= 4) {
+        sigEl.textContent = "UP (Trend)";
+        sigEl.className = "signal-text up";
+        reasonEl.textContent = "টানা সবুজ মোমেন্টাম চলছে; তবে ৪–৫টি টানা ক্যান্ডেলের পর রিভার্সাল সতর্কতা রাখুন।";
+        playBeep(820, 0.15);
+      } else if (last3 === "RRR" && reds >= 4) {
+        sigEl.textContent = "DOWN (Trend)";
+        sigEl.className = "signal-text down";
+        reasonEl.textContent = "টানা লাল মোমেন্টাম চলছে; তবে ৪–৫টি টানা ক্যান্ডেলের পর রিভার্সাল সতর্কতা রাখুন।";
+        playBeep(440, 0.15);
+      } else if (greens > reds && candles[candles.length - 1] === "G") {
+        sigEl.textContent = "UP (Mild)";
+        sigEl.className = "signal-text up";
+        reasonEl.textContent = `সর্বশেষ ${recent.length}টি ক্যান্ডেলে সবুজ বেশি (${greens}টি সবুজ, ${reds}টি লাল)।`;
+      } else if (reds > greens && candles[candles.length - 1] === "R") {
+        sigEl.textContent = "DOWN (Mild)";
+        sigEl.className = "signal-text down";
+        reasonEl.textContent = `সর্বশেষ ${recent.length}টি ক্যান্ডেলে লাল বেশি (${reds}টি লাল, ${greens}টি সবুজ)।`;
+      } else {
+        sigEl.textContent = "WAIT (Sideways)";
+        sigEl.className = "signal-text wait";
+        reasonEl.textContent = "সবুজ ও লাল ক্যান্ডেল মিশ্র অবস্থায় আছে; পরিষ্কার ট্রেন্ডের জন্য অপেক্ষা করুন।";
+      }
+    }
+
+    // --- মোড ২: Twelve Data অটো API লজিক ---
+    let autoRefresh = true;
+    let refreshTimer = null;
+
+    window.onload = () => {
+      const savedKey = localStorage.getItem("td_api_key");
+      if (savedKey) {
+        document.getElementById("apiKeyInput").value = savedKey;
+        document.getElementById("keyStatus").textContent = "API Key সেভ করা আছে।";
+        fetchLiveCandles();
+      } else {
+        document.getElementById("keyStatus").textContent = "API Key ছাড়াই '১. সহজ ট্যাপ মোড' ব্যবহার করতে পারেন।";
+      }
+      startAutoLoop();
+    };
+
+    function saveApiKey() {
+      const key = document.getElementById("apiKeyInput").value.trim();
+      if (!key) {
+        document.getElementById("keyStatus").textContent = "সঠিক API Key লিখুন।";
+        return;
+      }
+      localStorage.setItem("td_api_key", key);
+      document.getElementById("keyStatus").textContent = "API Key সেভ হয়েছে!";
+      fetchLiveCandles();
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem("td_api_key");
+      document.getElementById("apiKeyInput").value = "";
+      document.getElementById("keyStatus").textContent = "API Key মুছে ফেলা হয়েছে।";
+    }
+
+    function toggleAuto() {
+      autoRefresh = !autoRefresh;
+      const btn = document.getElementById("autoBtn");
+      btn.textContent = autoRefresh ? "Auto Live: ON" : "Auto Live: OFF";
+      btn.className = autoRefresh ? "success" : "danger";
+    }
+
+    function startAutoLoop() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = setInterval(() => {
+        if (autoRefresh && localStorage.getItem("td_api_key")) {
+          fetchLiveCandles();
+        }
+      }, 30000);
     }
 
     function calculateEMA(values, period) {
@@ -307,87 +453,99 @@
       return 100 - (100 / (1 + rs));
     }
 
-    function analyzeData() {
-      syncPairAndTimer();
-      const raw = document.getElementById("priceInput").value;
-      const numbers = raw
-        .split(/[\s,;|]+/)
-        .map(v => parseFloat(v.trim()))
-        .filter(v => !isNaN(v));
+    async function fetchLiveCandles() {
+      const apiKey = localStorage.getItem("td_api_key");
+      const pair = document.getElementById("apiPair").value;
+      const interval = document.getElementById("apiTf").value;
+      document.getElementById("apiHeader").textContent = `${pair} | ${interval}`;
 
-      const resultEl = document.getElementById("signalResult");
-      const reasonEl = document.getElementById("signalReason");
-      const metricsEl = document.getElementById("metricsInfo");
+      if (!apiKey) return;
+      document.getElementById("lastUpdated").textContent = "লাইভ ডেটা আনা হচ্ছে...";
 
-      if (numbers.length < 5) {
-        resultEl.textContent = "WAIT";
-        resultEl.className = "signal-text wait";
-        reasonEl.textContent = "কমপক্ষে ৫টি সঠিক প্রাইস সংখ্যা দিন।";
-        metricsEl.textContent = "";
-        return;
+      try {
+        const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=${interval}&outputsize=25&apikey=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.status === "error" || !data.values) {
+          document.getElementById("apiSignal").textContent = "ERROR";
+          document.getElementById("apiSignal").className = "signal-text wait";
+          document.getElementById("apiReason").textContent = data.message || "ডেটা আনা যায়নি।";
+          document.getElementById("lastUpdated").textContent = "";
+          return;
+        }
+
+        const closes = data.values.map(c => parseFloat(c.close)).reverse();
+        const latestCandle = data.values[0];
+        const lastPrice = closes[closes.length - 1];
+        const prevPrice = closes[closes.length - 2];
+
+        const ema5 = calculateEMA(closes, 5);
+        const ema10 = calculateEMA(closes, 10);
+        const rsi = calculateRSI(closes, 14);
+
+        let signal = "WAIT";
+        let cssClass = "wait";
+        let reason = "স্পষ্ট ক্রসওভার নেই; অপেক্ষা করুন।";
+
+        if (ema5 > ema10 && lastPrice > prevPrice && rsi >= 52 && rsi <= 72) {
+          signal = "UP (BUY)";
+          cssClass = "up";
+          reason = "EMA 5 উপরে এবং বুলিশ মোমেন্টাম চলছে।";
+        } else if (ema5 < ema10 && lastPrice < prevPrice && rsi <= 48 && rsi >= 28) {
+          signal = "DOWN (SELL)";
+          cssClass = "down";
+          reason = "EMA 5 নিচে এবং বিয়ারিশ মোমেন্টাম চলছে।";
+        } else if (rsi > 75) {
+          signal = "WAIT (Overbought)";
+          cssClass = "wait";
+          reason = "RSI ৭৫-এর উপরে, রিভার্সাল ঝুঁকি আছে।";
+        } else if (rsi < 25) {
+          signal = "WAIT (Oversold)";
+          cssClass = "wait";
+          reason = "RSI ২৫-এর নিচে, রিভার্সাল ঝুঁকি আছে।";
+        }
+
+        document.getElementById("livePrice").textContent = `বর্তমান প্রাইস: ${lastPrice}`;
+        document.getElementById("apiSignal").textContent = signal;
+        document.getElementById("apiSignal").className = "signal-text " + cssClass;
+        document.getElementById("apiReason").textContent = reason;
+        document.getElementById("apiMetrics").textContent = `EMA 5: ${ema5.toFixed(5)} | EMA 10: ${ema10.toFixed(5)} | RSI: ${rsi.toFixed(1)}`;
+        document.getElementById("lastUpdated").textContent = `সর্বশেষ ক্যান্ডেল সময়: ${latestCandle.datetime}`;
+      } catch (err) {
+        document.getElementById("apiReason").textContent = "ইন্টারনেট সংযোগে সমস্যা হয়েছে।";
+        document.getElementById("lastUpdated").textContent = "";
       }
-
-      const ema5 = calculateEMA(numbers, 5);
-      const ema10 = calculateEMA(numbers, 10);
-      const rsi = calculateRSI(numbers, 14);
-      const lastPrice = numbers[numbers.length - 1];
-      const prevPrice = numbers[numbers.length - 2];
-
-      let signal = "WAIT";
-      let cssClass = "wait";
-      let reason = "স্পষ্ট বুলিশ বা বিয়ারিশ সংকেত নেই; অপেক্ষা করুন।";
-
-      if (ema5 > ema10 && lastPrice > prevPrice && rsi >= 52 && rsi <= 72) {
-        signal = "UP (BUY)";
-        cssClass = "up";
-        reason = "EMA 5 উপরে এবং বুলিশ মোমেন্টাম দেখা যাচ্ছে।";
-        playBeep(820, 0.18);
-      } else if (ema5 < ema10 && lastPrice < prevPrice && rsi <= 48 && rsi >= 28) {
-        signal = "DOWN (SELL)";
-        cssClass = "down";
-        reason = "EMA 5 নিচে এবং বিয়ারিশ মোমেন্টাম দেখা যাচ্ছে।";
-        playBeep(440, 0.18);
-      } else if (rsi > 75) {
-        signal = "WAIT (Overbought)";
-        cssClass = "wait";
-        reason = "RSI ৭৫-এর উপরে, রিভার্সাল ঝুঁকি আছে।";
-      } else if (rsi < 25) {
-        signal = "WAIT (Oversold)";
-        cssClass = "wait";
-        reason = "RSI ২৫-এর নিচে, রিভার্সাল ঝুঁকি আছে।";
-      }
-
-      resultEl.textContent = signal;
-      resultEl.className = "signal-text " + cssClass;
-      reasonEl.textContent = reason;
-      metricsEl.textContent = `EMA 5: ${ema5.toFixed(5)} | EMA 10: ${ema10.toFixed(5)} | RSI: ${rsi.toFixed(1)}`;
     }
 
-    function loadSample() {
-      document.getElementById("priceInput").value =
-        "1.07835, 1.07838, 1.07840, 1.07842, 1.07845, 1.07847, 1.07852, 1.07858, 1.07863";
-      analyzeData();
+    // --- টাইমার লজিক ---
+    let timerInterval = null;
+    let secondsLeft = 60;
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
     }
 
-    function clearData() {
-      document.getElementById("priceInput").value = "";
-      document.getElementById("signalResult").textContent = "WAIT";
-      document.getElementById("signalResult").className = "signal-text wait";
-      document.getElementById("signalReason").textContent = "ডেটা মুছে ফেলা হয়েছে।";
-      document.getElementById("metricsInfo").textContent = "";
+    function syncTimerFromSelect() {
+      if (!timerInterval) {
+        secondsLeft = parseInt(document.getElementById("tapTf").value, 10) || 60;
+        document.getElementById("timerDisplay").textContent = formatTime(secondsLeft);
+      }
     }
 
     function startTimer() {
       stopTimer();
-      secondsLeft = getDurationSeconds();
+      secondsLeft = parseInt(document.getElementById("tapTf").value, 10) || 60;
       document.getElementById("timerDisplay").textContent = formatTime(secondsLeft);
       timerInterval = setInterval(() => {
         secondsLeft--;
         document.getElementById("timerDisplay").textContent = formatTime(secondsLeft);
-        if (secondsLeft === 5) playBeep(700, 0.1);
+        if (secondsLeft === 5) playBeep(700, 0.12);
         if (secondsLeft <= 0) {
           playBeep(900, 0.25);
-          secondsLeft = getDurationSeconds();
+          secondsLeft = parseInt(document.getElementById("tapTf").value, 10) || 60;
         }
       }, 1000);
     }
@@ -395,46 +553,9 @@
     function stopTimer() {
       if (timerInterval) clearInterval(timerInterval);
       timerInterval = null;
-      secondsLeft = getDurationSeconds();
+      secondsLeft = parseInt(document.getElementById("tapTf").value, 10) || 60;
       document.getElementById("timerDisplay").textContent = formatTime(secondsLeft);
     }
-
-    let currentStream = null;
-    const previewEl = document.getElementById("preview");
-    const statusEl = document.getElementById("screenStatus");
-
-    document.getElementById("startScreenBtn").onclick = async () => {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-        statusEl.textContent = "এই মোবাইল ব্রাউজারে স্ক্রিন শেয়ার সাপোর্ট করে না";
-        return;
-      }
-      try {
-        currentStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
-        previewEl.srcObject = currentStream;
-        previewEl.style.display = "block";
-        statusEl.textContent = "চালু আছে";
-
-        currentStream.getVideoTracks()[0].onended = () => {
-          stopScreenShare();
-        };
-      } catch (err) {
-        statusEl.textContent = "বাতিল বা অনুমতি দেওয়া হয়নি";
-      }
-    };
-
-    function stopScreenShare() {
-      if (currentStream) {
-        currentStream.getTracks().forEach(t => t.stop());
-        currentStream = null;
-      }
-      previewEl.srcObject = null;
-      previewEl.style.display = "none";
-      statusEl.textContent = "বন্ধ";
-    }
-
-    document.getElementById("stopScreenBtn").onclick = stopScreenShare;
-
-    syncPairAndTimer();
   </script>
 </body>
 </html>
