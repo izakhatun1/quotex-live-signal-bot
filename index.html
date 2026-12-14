@@ -1,0 +1,43 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quotex Signal Assistant</title>
+<style>
+body{background:#101827;color:white;font-family:Arial;text-align:center;padding:20px}
+.card{background:#1e293b;padding:20px;border-radius:15px;margin-top:20px}
+button{background:#16a34a;color:white;border:0;padding:14px;border-radius:9px;font-size:17px}
+video{width:100%;margin-top:15px}
+</style>
+</head>
+<body>
+<h2>Quotex Live Signal Assistant</h2>
+<div class="card">
+<h3>স্ক্রিন পর্যবেক্ষণ</h3>
+<p id="status">বন্ধ</p>
+<button id="start">স্ক্রিন শেয়ার শুরু</button>
+<video id="preview" autoplay playsinline muted></video>
+</div>
+<div class="card">
+<h3>সিগন্যাল</h3>
+<h2>WAIT</h2>
+<p>এটি এখনো লাইভ চার্ট বিশ্লেষণ করে না।</p>
+</div>
+<script>
+document.getElementById("start").onclick=async()=>{
+try{
+const stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+document.getElementById("preview").srcObject=stream;
+document.getElementById("status").textContent="স্ক্রিন শেয়ার চালু";
+stream.getVideoTracks()[0].onended=()=>{
+document.getElementById("status").textContent="বন্ধ";
+};
+}catch(e){
+document.getElementById("status").textContent="স্ক্রিন শেয়ার চালু হয়নি";
+}
+};
+</script>
+</body>
+</html>
