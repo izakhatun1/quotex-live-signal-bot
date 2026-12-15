@@ -48,6 +48,16 @@ button{background:var(--blue);border:0;font-weight:700;cursor:pointer}.secondary
 <p class="note" id="details">বিশ্লেষণের বিস্তারিত এখানে দেখাবে।</p>
 </section>
 <section class="card">
+<h2>ক্যান্ডেল টাইমিং ও কাউন্টডাউন</h2>
+<div class="grid">
+<div class="stat"><small>বর্তমান ক্যান্ডেল শুরু (UTC+6)</small><b id="currentStart">--:--:--</b></div>
+<div class="stat"><small>বর্তমান ক্যান্ডেল শেষ (UTC+6)</small><b id="currentEnd">--:--:--</b></div>
+<div class="stat"><small>নতুন ক্যান্ডেল শুরু হতে বাকি</small><b id="countdown">--:--</b></div>
+<div class="stat"><small>বাংলাদেশ সময়</small><b id="dhakaNow">--:--:--</b></div>
+</div>
+<p class="note" id="timerNote">টাইমার ফোনের ঘড়ি অনুযায়ী দেখায়। Forex feed-এর candle boundary আলাদা হতে পারে।</p>
+</section>
+<section class="card">
 <h2>গুরুত্বপূর্ণ সীমাবদ্ধতা</h2>
 <p class="note">• Forex-এর জন্য Twelve Data API key ও তাদের অনুমোদিত plan/credit দরকার। Forex পেয়ার তালিকা এখানে সাধারণ প্রধান ও প্রচলিত পেয়ার; API-তে যেগুলো সমর্থিত নয় সেগুলো কাজ নাও করতে পারে।</p>
 <p class="note">• Binance ও Bybit-এর পাবলিক মার্কেট ডেটা সরাসরি এক্সচেঞ্জ API থেকে আসে; তালিকা API অনুযায়ী লোড হয়। নেটওয়ার্ক/CORS/অঞ্চলভিত্তিক বাধা থাকতে পারে।</p>
@@ -181,5 +191,41 @@ function toggleAuto(){
  if(autoTimer){clearInterval(autoTimer);autoTimer=null;$("autoBtn").textContent="Auto Update: Off";$("autoBtn").className="secondary"}
  else{autoTimer=setInterval(analyze,$("market").value==="forex"?60000:15000);$("autoBtn").textContent="Auto Update: On";$("autoBtn").className="green";analyze()}
 }
+function updateCandleClock(){
+ const tf=Number($("tf").value),now=Date.now(),period=tf*60*1000;
+ const start=Math.floor(now/period)*period,end=start+period;
+ const remaining=Math.max(0,Math.ceil((end-now)/1000));
+ const fmtTime=ms=>new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(new Date(ms));
+ $("currentStart").textContent=fmtTime(start);
+ $("currentEnd").textContent=fmtTime(end);
+ $("countdown").textContent=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0");
+ $("dhakaNow").textContent=fmtTime(now);
+ $("timerNote").textContent=$("market").value==="forex"
+ ? "টাইমার ফোনের ঘড়ি অনুযায়ী আনুমানিক। Forex feed-এর সর্বশেষ বন্ধ ক্যান্ডেলের সময় বিশ্লেষণ ফলাফলে আলাদা দেখানো হয়; ফোনের টাইমার Twelve Data-এর candle boundary-এর সঙ্গে পুরোপুরি নাও মিলতে পারে।"
+ : "টাইমার ফোনের ঘড়ি অনুযায়ী নির্দিষ্ট মিনিটের সময়সীমা দেখায়; এটি এক্সচেঞ্জের server clock নয়। ফোনের ঘড়ি ভুল হলে সময়ও ভুল হবে।";
+}
+setInterval(updateCandleClock,250);
+$("tf").addEventListener("change",updateCandleClock);
+$("market").addEventListener("change",updateCandleClock);
 marketChanged();
+updateCandleClock();
+
+// Auto-refresh: start automatically; use a conservative cadence for API limits.
+function autoRefreshDelay(){
+ const market=$("market").value;
+ if(market==="forex") return 60000; // Twelve Data: avoid excessive credit use
+ return 15000; // public exchange market endpoints
+}
+function restartAutoRefresh(){
+ if(autoTimer) clearInterval(autoTimer);
+ autoTimer=setInterval(analyze,autoRefreshDelay());
+ $("autoBtn").textContent="Auto Update: On";
+ $("autoBtn").className="green";
+}
+$("pair").addEventListener("change",analyze);
+$("tf").addEventListener("change",()=>{updateCandleClock();restartAutoRefresh();analyze();});
+$("market").addEventListener("change",()=>{restartAutoRefresh();});
+$("category").addEventListener("change",()=>{restartAutoRefresh();});
+restartAutoRefresh();
+analyze();
 </script></body></html>
