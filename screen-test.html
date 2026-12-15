@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen Capture Test</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#101827;color:#f4f7fb;padding:18px;line-height:1.5}
+main{max-width:680px;margin:auto}
+button{background:#2563eb;color:white;border:0;border-radius:10px;padding:13px 18px;font-size:16px;margin:6px 6px 6px 0}
+button:disabled{opacity:.5}
+video{width:100%;background:#000;border-radius:12px;margin-top:12px}
+.note{background:#1e293b;padding:12px;border-radius:10px}
+#status{padding:10px;background:#172554;border-radius:10px;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<h2>লাইভ স্ক্রিন শেয়ার পরীক্ষা</h2>
+<p>এই পেজটি শুধু পরীক্ষা করবে ব্রাউজার স্ক্রিন শেয়ার নিতে পারে কি না। এটি নিজে থেকে Quotex-এর ডেটা পড়বে না বা ট্রেড করবে না।</p>
+<div class="note">১. Chrome-এ পেজটি খুলুন।<br>২. “স্ক্রিন শেয়ার শুরু” চাপুন।<br>৩. Android-এর অনুমতি/শেয়ার মেনু এলে Screen বা Entire screen বেছে নিন (যদি থাকে)।<br>৪. Quotex-এ ফিরে যান।</div>
+<button id="start">স্ক্রিন শেয়ার শুরু</button>
+<button id="stop" disabled>বন্ধ করুন</button>
+<div id="status">অবস্থা: এখনো পরীক্ষা শুরু হয়নি।</div>
+<video id="preview" autoplay playsinline muted></video>
+<script>
+const start=document.getElementById('start');
+const stop=document.getElementById('stop');
+const preview=document.getElementById('preview');
+const status=document.getElementById('status');
+let stream=null;
+start.addEventListener('click',async()=>{
+  try{
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){
+      status.textContent='এই Chrome/Android পরিবেশে স্ক্রিন শেয়ার API পাওয়া যাচ্ছে না।';
+      return;
+    }
+    stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+    preview.srcObject=stream;
+    start.disabled=true; stop.disabled=false;
+    status.textContent='স্ক্রিন শেয়ার চালু হয়েছে। এবার Quotex-এ গিয়ে দেখুন শেয়ার চলতে থাকে কি না।';
+    stream.getVideoTracks()[0].addEventListener('ended',cleanup);
+  }catch(e){
+    status.textContent='স্ক্রিন শেয়ার শুরু হয়নি: '+(e.name||'Error')+' — '+(e.message||'অনুমতি দেওয়া হয়নি বা ব্রাউজার সমর্থন করছে না।');
+  }
+});
+function cleanup(){
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  preview.srcObject=null; start.disabled=false; stop.disabled=true;
+  status.textContent='স্ক্রিন শেয়ার বন্ধ হয়েছে।';
+}
+stop.addEventListener('click',cleanup);
+</script>
+</main>
+</body>
+</html>
