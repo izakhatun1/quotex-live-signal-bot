@@ -159,6 +159,7 @@
       font-size: 16px;
       font-weight: 700;
       margin-top: 2px;
+      font-variant-numeric: tabular-nums;
     }
 
     .error-msg {
@@ -171,6 +172,7 @@
     .status-note {
       font-size: 13px;
       color: var(--muted);
+      line-height: 1.4;
     }
 
     .timer-display {
@@ -276,10 +278,17 @@
         <div id="signalBadge" class="signal-badge">WAIT</div>
         <div id="statusNote" class="status-note">Press Refresh now to fetch data.</div>
 
-        <div class="stat-row">
-          <div class="stat-label">Current Price (Close)</div>
-          <div id="priceVal" class="stat-value">--</div>
+        <div class="row-2">
+          <div class="stat-row">
+            <div class="stat-label">Last Candle Open (শুরু)</div>
+            <div id="openPriceVal" class="stat-value">--</div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-label">Last Candle Close (শেষ)</div>
+            <div id="closePriceVal" class="stat-value">--</div>
+          </div>
         </div>
+
         <div class="stat-row">
           <div class="stat-label">Last candle time (UTC+6)</div>
           <div id="candleTimeVal" class="stat-value">--</div>
@@ -466,6 +475,12 @@
       return 100 - 100 / (1 + rs);
     }
 
+    function formatPrice(val, pair) {
+      const num = parseFloat(val);
+      if (Number.isNaN(num)) return "--";
+      return pair.includes("JPY") ? num.toFixed(3) : num.toFixed(5);
+    }
+
     async function fetchMarketData() {
       const apiKey = localStorage.getItem("td_api_key") || document.getElementById("apiKeyInput").value.trim();
       const pair = document.getElementById("pairSelect").value;
@@ -495,30 +510,53 @@
         const candles = data.values.slice().reverse();
         const closes = candles.map(c => parseFloat(c.close));
         const latest = candles[candles.length - 1];
+        const prev = candles.length > 1 ? candles[candles.length - 2] : latest;
 
+        const openPrice = parseFloat(latest.open);
+        const closePrice = parseFloat(latest.close);
         const ema5 = calculateEMA(closes, 5);
         const ema10 = calculateEMA(closes, 10);
         const rsi14 = calculateRSI(closes, 14);
 
-        document.getElementById("priceVal").textContent = parseFloat(latest.close).toFixed(5);
+        document.getElementById("openPriceVal").textContent = formatPrice(openPrice, pair);
+        document.getElementById("closePriceVal").textContent = formatPrice(closePrice, pair);
         document.getElementById("candleTimeVal").textContent = latest.datetime;
-        document.getElementById("emaVal").textContent = `${ema5.toFixed(5)} / ${ema10.toFixed(5)}`;
-        document.getElementById("rsiVal").textContent = rsi14.toFixed(2);
+        document.getElementById("emaVal").textContent = `${formatPrice(ema5, pair)} / ${formatPrice(ema10, pair)}`;
+        document.getElementById("rsiVal").textContent = rsi14 !== null ? rsi14.toFixed(2) : "--";
 
         const badge = document.getElementById("signalBadge");
         badge.className = "signal-badge";
 
-        if (ema5 > ema10 && rsi14 > 52 && rsi14 < 70) {
+        // Uncertain / choppy condition filters:
+        // 1. EMA 5 and EMA 10 are too close (< 0.015% difference)
+        // 2. RSI is in neutral chop zone (46 to 54)
+        // 3. Candle direction conflicts with EMA trend (possible pullback/reversal)
+        const emaDiffRatio = Math.abs(ema5 - ema10) / Math.max(closePrice, 0.00001);
+        const isChoppyEma = emaDiffRatio < 0.00015;
+        const isNeutralRsi = rsi14 >= 46 && rsi14 <= 54;
+        const candleIsGreen = closePrice > openPrice;
+        const candleIsRed = closePrice < openPrice;
+        const prevWasRed = parseFloat(prev.close) < parseFloat(prev.open);
+        const prevWasGreen = parseFloat(prev.close) > parseFloat(prev.open);
+
+        if (isChoppyEma || isNeutralRsi) {
+          badge.textContent = "WAIT";
+          document.getElementById("statusNote").textContent =
+            "অনিশ্চিত/জটিল মার্কেট: EMA কাছাকাছি বা RSI নিরপেক্ষ জোনে আছে।";
+        } else if (ema5 > ema10 && rsi14 > 54 && rsi14 < 72 && candleIsGreen && !prevWasRed) {
           badge.textContent = "UP / CALL";
           badge.classList.add("buy");
-          document.getElementById("statusNote").textContent = "Bullish EMA crossover & healthy RSI momentum.";
-        } else if (ema5 < ema10 && rsi14 < 48 && rsi14 > 30) {
+          document.getElementById("statusNote").textContent =
+            "স্পষ্ট আপ-মোমেন্টাম: EMA 5 > EMA 10, RSI শক্তিশালী ও ক্যান্ডেল সবুজ।";
+        } else if (ema5 < ema10 && rsi14 < 46 && rsi14 > 28 && candleIsRed && !prevWasGreen) {
           badge.textContent = "DOWN / PUT";
           badge.classList.add("sell");
-          document.getElementById("statusNote").textContent = "Bearish EMA crossover & downward RSI momentum.";
+          document.getElementById("statusNote").textContent =
+            "স্পষ্ট ডাউন-মোমেন্টাম: EMA 5 < EMA 10, RSI দুর্বল ও ক্যান্ডেল লাল।";
         } else {
           badge.textContent = "WAIT";
-          document.getElementById("statusNote").textContent = "No clear trend alignment. Wait for confirmation.";
+          document.getElementById("statusNote").textContent =
+            "পুলব্যাক বা অস্পষ্ট দিক: সব শর্ত একসাথে না মেলায় WAIT দেখানো হচ্ছে।";
         }
       } catch (err) {
         showError("Network error while contacting API.");
